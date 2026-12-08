@@ -16,7 +16,7 @@ export async function GET(req, { params }) {
     sql`SELECT id, question_id, author, is_speaker, text, votes, created_at FROM ama_comments
       WHERE event_slug = ${slug} AND NOT hidden ORDER BY created_at ASC`,
   ]);
-  return NextResponse.json({ event: ev, speakers, questions, comments, at: Date.now(), v: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || 'dev' }, {
-    headers: { 'Cache-Control': 'public, max-age=0, must-revalidate', 'Vercel-CDN-Cache-Control': 'max-age=2, stale-while-revalidate=3' },
+  return NextResponse.json({ event: ev, speakers, questions, comments, at: Date.now(), v: process.env.APP_VERSION || process.env.VERCEL_DEPLOYMENT_ID || 'dev' }, {
+    headers: { 'Cache-Control': 'public, max-age=0, must-revalidate', 'CDN-Cache-Control': 'max-age=2, stale-while-revalidate=3' },
   });
 }

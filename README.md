@@ -30,23 +30,35 @@ Built for a one-day science summit with 16 speakers.
 
 ## Run it yourself
 
-You need a Postgres database ([Neon](https://neon.tech) free tier works) and, to deploy, a [Vercel](https://vercel.com) account. The tables are created on the first request.
+You need Node.js 20 or newer and a free [Neon](https://neon.tech) Postgres database. The app talks to Postgres through Neon's serverless driver, so the database has to be on Neon. The tables are created on the first request.
+
+### 1. Get the code and a database
+
+1. Fork or clone this repo.
+2. Create a free project at [neon.tech](https://neon.tech) and copy its connection string. It starts with `postgres://`.
+
+### 2. Run it on your computer
 
 ```bash
-cp .env.example .env.local   # fill in the three values
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
+Fill in `.env.local`:
+
 | Variable | What it is |
 |---|---|
-| `DATABASE_URL` | Postgres connection string |
-| `LINK_SECRET` | Random string used to sign speaker links. Changing it voids every link. |
-| `ADMIN_KEY` | Random string; the organizer page is `/admin#k=<ADMIN_KEY>` |
+| `DATABASE_URL` | The Neon connection string |
+| `LINK_SECRET` | A random string used to sign speaker links. Changing it voids every link. |
+| `ADMIN_KEY` | A random string. The organizer page is `/admin#k=<ADMIN_KEY>`. |
+| `APP_VERSION` | Optional. Set it to something new on each deploy (a commit hash works) and open pages reload themselves onto the new version. |
 
-Make random values with `openssl rand -base64 32`.
+Make each random value with `openssl rand -base64 32`.
 
-### Try it with fake data
+Then open `http://localhost:3000/admin#k=<ADMIN_KEY>`.
+
+### 3. Try it with fake data
 
 ```bash
 BASE_URL=http://localhost:3000 ADMIN_KEY=... node scripts/seed-demo.mjs
@@ -54,17 +66,36 @@ BASE_URL=http://localhost:3000 ADMIN_KEY=... node scripts/seed-demo.mjs
 
 This creates "Robots in the Lab · Demo Night" with three fictional speakers, questions, replies and votes, and prints every link. Remove it with `node scripts/seed-demo.mjs delete <slug>`.
 
-### Deploy
+### 4. Deploy it
 
-```bash
-vercel deploy --prod
-```
+It's a standard Next.js app, so any host that runs Node works. Set the same environment variables on the host (`DATABASE_URL`, `LINK_SECRET`, `ADMIN_KEY`) before the first deploy.
 
-Add the three environment variables in the Vercel project first. A load test with 75 people active at once for two minutes ran with no errors, with page refreshes answered in about 20 ms. At that level a full event fits in Vercel's Hobby plan and Neon's free tier. Vercel's Hobby plan is for non-commercial use.
+**Vercel (free Hobby plan for non-commercial use)**
+1. Sign in at [vercel.com](https://vercel.com) and choose **Add New → Project**.
+2. Import your fork from GitHub. Vercel detects Next.js; keep the defaults.
+3. Under **Environment Variables**, add the three values, then **Deploy**.
+4. Each push to your fork deploys again. Vercel sets its own deployment id, so you can skip `APP_VERSION`.
+
+**Render, Railway, Fly.io or your own server**
+1. Create a Node web service from your fork.
+2. Build command: `npm install && npm run build`
+3. Start command: `npm start` (it listens on `PORT` if the host sets one).
+4. Add the environment variables, plus `APP_VERSION` if you want open pages to reload after a deploy.
+
+The public event endpoint sends `CDN-Cache-Control: max-age=2`, so a CDN in front (Vercel, Cloudflare and Netlify read this header) absorbs most of the refresh traffic. Without a CDN every refresh reaches your server, which is still fine for a few hundred people.
+
+### 5. Set up your event
+
+1. Open `https://<your-domain>/admin#k=<ADMIN_KEY>`.
+2. Create the event: a name, the date to show, the time posting closes, and one speaker per line (`Name — Talk title`).
+3. Share the audience link or its QR code on a slide. Send each speaker their own link privately.
+4. Use the shared-laptop link if speakers will answer from one machine at the venue.
+
+A load test with 75 people active at once for two minutes ran with no errors, with page refreshes answered in about 20 ms.
 
 ## Stack
 
-Next.js (App Router), React, Neon serverless Postgres. No other services.
+Next.js (App Router), React, Neon serverless Postgres. No other services, and no host-specific code.
 
 ## Before an event
 
