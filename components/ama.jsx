@@ -170,14 +170,16 @@ function ReplyBox({ q, mode, speaker, link, slug, prefill, onDone, toast, autoFo
       setText(''); toast('Reply posted'); onDone(id);
     } catch (err) { toast(err.message); } finally { setBusy(false); }
   }
-  const showName = !staff && (!nice || editName);
+  const [nameFocus, setNameFocus] = useState(false);
+  // keep the field open while typing, so "Casey L" doesn't swap out before "Casey Lin" is done
+  const showName = !staff && (!nice || editName || nameFocus);
   return (
     <form className={'replybox' + (staff ? ' staff' : '')} onSubmit={send}>
       <textarea ref={ta} className="rt" rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={staff ? 1000 : 500}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
         placeholder={staff ? `Reply as ${speaker.name.split(' ')[0]}…` : 'Add a follow-up…'} aria-label="Your reply" />
       {staff ? <span /> : showName
-        ? <input className="rname" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => { if (nice) { saveName(nice); setEditName(false); } }} placeholder="Your name: First L." aria-label="Your name (first name and last initial)" />
+        ? <input className="rname" value={name} onChange={(e) => setName(e.target.value)} onFocus={() => setNameFocus(true)} onBlur={() => { setNameFocus(false); if (nice) { saveName(nice); setEditName(false); } }} placeholder="Your name: First L." aria-label="Your name (first name and last initial)" />
         : <div className="hint rposting">Posting as <b>{nice}</b> · <button type="button" className="link" onClick={() => setEditName(true)}>change</button></div>}
       <button className="rsend" disabled={!ok}>{busy ? '…' : 'Reply'}</button>
       {!staff && showName && name.trim() && !nice && <div className="err rerr">Use first name + last initial, e.g. Sam W.</div>}
